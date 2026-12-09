@@ -141,7 +141,7 @@ body.flipOpen{overflow:hidden}
 <link rel="icon" type="image/png" sizes="192x192" href="./icon-512.png">
 <link rel="manifest" href="./manifest.webmanifest">
 </head><body>
-<header><div class="logo">⚽ MEINE WM-FUSSBALLWELT <small>V31</small></div><div class="grow"></div><button id="usersBtn" class="btn dark" style="display:none">👥 Benutzer</button></header>
+<header><div class="logo">⚽ MEINE WM-FUSSBALLWELT <small>V32</small></div><div class="grow"></div><button id="usersBtn" class="btn dark" style="display:none">👥 Benutzer</button></header>
 <main>
 <section id="profiles" class="screen on"><div class="panel"><h1>⚽ Wer spielt heute?</h1><p class="muted">Jeder Spieler hat seine eigene Fussballwelt – ohne Passwort.</p><div id="userList" class="users"></div><button id="newUserBtn" class="btn green wide">➕ Neuer Spieler</button><div id="newUserBox" style="display:none;margin-top:14px"><h3>Neues Profil</h3><input id="newName" maxlength="16" placeholder="Name"><div id="avatarList" class="avatars"></div><button id="createBtn" class="btn green wide">Profil erstellen</button></div></div></section>
 <section id="home" class="screen"><div class="panel"><div style="display:flex;align-items:center;gap:10px"><span id="headAvatar" class="avatar">⚽</span><div><h2 id="headName">Spieler</h2><div class="stats"><span class="pill">LEVEL <b id="level">1</b></span><span class="pill">🪙 <b id="coins">200</b></span><span class="pill">⭐ <b id="xp">0</b> XP</span><span class="pill">🎁 <b id="packs">1</b> PACKS</span></div></div></div></div><div class="grid">
@@ -565,8 +565,55 @@ function choose(i){
 }
 function renderJourney(){$("worlds").innerHTML="";WORLDS.forEach((w,i)=>{let unlocked=state.correct>=w[1]&&state.wins>=w[2]&&Object.keys(state.cards).length>=w[3],d=document.createElement("div");d.className="world"+(unlocked?"":" locked");d.innerHTML=`<b>${unlocked?"🔓":"🔒"} ${w[0]}</b><div class="muted">Benötigt: ${w[1]} richtige Quizfragen • ${w[2]} Siege • ${w[3]} Karten</div>`;$("worlds").appendChild(d)})}
 function teamPower(){let p=state.lineup.map(id=>PLAYERS.find(x=>x.id===id)).filter(Boolean);return p.length?Math.round(p.reduce((a,x)=>a+eff(x),0)/p.length):70}
-function renderCareer(){$("careerInfo").innerHTML=`<div class="stats"><span class="pill">🏆 Siege ${state.wins}</span><span class="pill">⚡ Team ${teamPower()}</span></div><p class="muted">Stelle zuerst dein bestes Team zusammen. Je stärker deine Mannschaft, desto besser die Siegchance.</p>`;$("matchResult").innerHTML=""}
-$("playMatch").onclick=()=>{let opp=72+Math.min(20,state.wins*2),mine=teamPower(),chance=Math.max(.25,Math.min(.8,.5+(mine-opp)/50)),win=Math.random()<chance;if(win){state.wins++;state.coins+=50;addXP(25);addPackPoints(30,"Karriere-Sieg");$("matchResult").innerHTML=`<h2>🎉 SIEG!</h2><p>+50 Münzen • +25 XP${state.wins%2===0?" • 🎁 Pack erspielt!":""}</p>`}else{$("matchResult").innerHTML="<h2>Knapp verloren</h2><p>Verbessere deine Mannschaft und versuche es nochmals.</p>";addXP(5)}save();renderCareer()};
+const CAREER_MATCH_SECONDS=45;
+function careerMatchActive(){return !!(state&&state.careerMatch&&!state.careerMatch.finished)}
+function careerStart(){
+ if(!state||careerMatchActive())return false;
+ let opp=72+Math.min(20,state.wins*2),mine=teamPower();
+ let chance=Math.max(.25,Math.min(.8,.5+(mine-opp)/50));
+ let win=Math.random()<chance,loser=Math.floor(Math.random()*3),winner=loser+1+Math.floor(Math.random()*2);
+ state.careerMatch={seconds:0,finished:false,home:win?winner:loser,away:win?loser:winner};
+ state.careerMatches=state.careerMatches||0;
+ save();renderCareer();return true;
+}
+function careerFinish(){
+ if(!careerMatchActive())return false;
+ const m=state.careerMatch;
+ if(m.seconds<CAREER_MATCH_SECONDS)return false;
+ // Mark completed before any reward function can save the state.
+ m.finished=true;
+ state.careerMatches=(state.careerMatches||0)+1;
+ const win=m.home>m.away;
+ if(win){state.wins++;state.coins+=50;addXP(25);addPackPoints(30,"Karriere-Sieg")}
+ else addXP(5);
+ save();renderCareer();return true;
+}
+function careerTick(){
+ if(!careerMatchActive()||document.hidden||!$("career").classList.contains("on"))return;
+ const m=state.careerMatch;
+ m.seconds=Math.min(CAREER_MATCH_SECONDS,(Number(m.seconds)||0)+1);
+ if(m.seconds>=CAREER_MATCH_SECONDS)careerFinish();
+ else{save();renderCareer()}
+}
+function renderCareer(){
+ if(!state)return;
+ const m=state.careerMatch,playing=careerMatchActive();
+ $("careerInfo").innerHTML=`<div class="stats"><span class="pill">🏆 Siege ${state.wins}</span><span class="pill">⚡ Team ${teamPower()}</span><span class="pill">⚽ Spiele ${state.careerMatches||0}</span></div><p class="muted">Ein Spiel dauert 45 Sekunden. Belohnungen gibt es erst nach dem Abpfiff. Beim Verlassen pausiert das Spiel.</p>`;
+ const btn=$("playMatch");
+ btn.disabled=playing;
+ btn.textContent=playing?"⏳ Spiel läuft…":m&&m.finished?"⚽ Nächstes Spiel starten":"⚽ Spiel starten";
+ if(!m){$("matchResult").innerHTML="";return}
+ if(playing){
+ const minute=Math.min(89,Math.floor(m.seconds*90/CAREER_MATCH_SECONDS));
+ const home=Math.floor(m.home*m.seconds/CAREER_MATCH_SECONDS),away=Math.floor(m.away*m.seconds/CAREER_MATCH_SECONDS);
+ $("matchResult").innerHTML=`<div class="panel" style="text-align:center"><div class="muted">LIVE • ${minute}′</div><h2>🔴 ${home} : ${away} 🟡</h2><progress value="${m.seconds}" max="${CAREER_MATCH_SECONDS}" style="width:100%;height:18px;accent-color:#28ad70"></progress><p class="muted">Noch ${CAREER_MATCH_SECONDS-m.seconds} Sekunden bis zum Abpfiff</p></div>`;
+ }else{
+ const win=m.home>m.away;
+ $("matchResult").innerHTML=`<div class="panel" style="text-align:center"><div class="muted">🏁 ABPFIFF • 90′</div><h2>${m.home} : ${m.away}</h2><h3>${win?"🎉 SIEG!":"Knapp verloren"}</h3><p>${win?"+50 Münzen • +25 XP • +30 Pack-Punkte":"+5 XP"}</p></div>`;
+ }
+}
+$("playMatch").onclick=careerStart;
+setInterval(careerTick,1000);
 
 // Compact, fictional 8-team tournament. The player's team plays in Group A.
 function wcTeamName(){const n=state&&typeof state.wmTeamName==='string'?state.wmTeamName.trim():'';return n||'Mein Team'}
