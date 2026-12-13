@@ -245,8 +245,9 @@ function openPage(id){if(!active)return;screen(id);if(id==="quiz")startQuiz();if
 function shuffle(a){return [...a].sort(()=>Math.random()-.5)}
 const questionCycles=new Map();
 function freshQuestion(key,pool){let k=active+":"+key,used=questionCycles.get(k)||new Set(),available=pool.filter(x=>!used.has(x));if(!available.length){used=new Set();available=pool}let x=available[Math.floor(Math.random()*available.length)];used.add(x);questionCycles.set(k,used);return x}
-let stadiumRequest=0,whoSolved=false;
-function startQuiz(){let pool=quizDiff==="mix"?QUIZ:QUIZ.filter(q=>q[0]===quizDiff),q=freshQuestion('quiz',pool),correct=q[2][q[3]],opts=shuffle(q[2]);$("quizMeta").textContent=`${q[0]==="easy"?"Einfach":q[0]==="medium"?"Mittel":"Schwer"} • Richtig insgesamt: ${state.correct}`;$("question").textContent=q[1];$("answers").innerHTML="";opts.forEach(v=>{let b=document.createElement("button");b.className="ans";b.textContent=v;b.onclick=()=>{document.querySelectorAll("#answers button").forEach(x=>x.disabled=true);if(v===correct){b.classList.add("good");state.correct++;let r=q[0]==="hard"?20:q[0]==="medium"?14:10;state.coins+=r;addXP(r);addPackPoints(q[0]==="hard"?14:q[0]==="medium"?10:7,"Quiz")}else b.classList.add("bad");save();setTimeout(startQuiz,700)};$("answers").appendChild(b)})}
+let stadiumRequest=0,whoSolved=false,whoWrong=new Set();
+function quizPenalty(coins,points){let c=Math.min(Math.max(0,state.coins||0),coins),p=Math.min(Math.max(0,state.packPoints||0),points);state.coins-=c;state.packPoints=(state.packPoints||0)-p;save();renderHome();return "−"+c+" Münzen • −"+p+" Pack-Punkte"}
+function startQuiz(){let pool=quizDiff==="mix"?QUIZ:QUIZ.filter(q=>q[0]===quizDiff),q=freshQuestion('quiz',pool),correct=q[2][q[3]],opts=shuffle(q[2]);$("quizMeta").textContent=`${q[0]==="easy"?"Einfach":q[0]==="medium"?"Mittel":"Schwer"} • Richtig insgesamt: ${state.correct}`;$("question").textContent=q[1];$("answers").innerHTML="";opts.forEach(v=>{let b=document.createElement("button");b.className="ans";b.textContent=v;b.onclick=()=>{document.querySelectorAll("#answers button").forEach(x=>x.disabled=true);if(v===correct){b.classList.add("good");state.correct++;let r=q[0]==="hard"?20:q[0]==="medium"?14:10;state.coins+=r;addXP(r);addPackPoints(q[0]==="hard"?14:q[0]==="medium"?10:7,"Quiz")}else {b.classList.add("bad");document.querySelectorAll("#answers button").forEach(x=>{if(x.textContent===correct)x.classList.add("good")});$("quizMeta").textContent="Falsch! "+quizPenalty(q[0]==="hard"?20:q[0]==="medium"?14:10,q[0]==="hard"?14:q[0]==="medium"?10:7)}save();setTimeout(startQuiz,1500)};$("answers").appendChild(b)})}
 document.querySelectorAll(".qdiff").forEach(b=>b.onclick=()=>{quizDiff=b.dataset.diff;document.querySelectorAll(".qdiff").forEach(x=>x.classList.remove("green"));b.classList.add("green");startQuiz()});
 function startStadium(){
  let st=freshQuestion("stadium",STADIUMS),token=++stadiumRequest;
@@ -270,7 +271,7 @@ function startStadium(){
    }else{
     b.classList.add("bad");
     [...document.querySelectorAll("#stadiumAnswers button")].forEach(x=>{if(x.textContent===st.name)x.classList.add("good")});
-    $("stadiumResult").innerHTML=`❌ Nicht ganz. Das ist <b>${st.name}</b>.`;
+    $("stadiumResult").innerHTML=`❌ Nicht ganz. Das ist <b>${st.name}</b>.<br><small>${quizPenalty(20,15)}</small>`;
    }
    $("stadiumResult").style.display="block";
    $("nextStadium").style.display="block";
@@ -282,26 +283,26 @@ function startStadium(){
 $("nextStadium").onclick=startStadium;
 
 function startWho(){
- whoGame=freshQuestion('who',WHOS);whoHint=1;whoSolved=false;
+ whoGame=freshQuestion('who',WHOS);whoHint=1;whoSolved=false;whoWrong=new Set();
  renderWho()
 }
 function renderWho(){
  $("whoHints").innerHTML=whoGame[1].slice(0,whoHint).map((h,i)=>`<div class="panel" style="padding:10px;margin:6px 0"><b>Hinweis ${i+1}</b><br>${h}</div>`).join("");
  let correct=whoGame[0],others=shuffle(WHOS.map(x=>x[0]).filter(x=>x!==correct)).slice(0,3);
  $("whoChoices").innerHTML="";
- shuffle([correct,...others]).forEach(name=>{let b=document.createElement("button");b.className="ans";b.textContent=name;b.onclick=()=>guessWho(name,b);$("whoChoices").appendChild(b)});
+ shuffle([correct,...others]).forEach(name=>{let b=document.createElement("button");b.className="ans";b.textContent=name;b.disabled=whoWrong.has(name);if(b.disabled)b.classList.add("bad");b.onclick=()=>guessWho(name,b);$("whoChoices").appendChild(b)});
  $("nextHint").style.display=whoHint<4?"block":"none";
  $("whoReward").textContent=`Aktuelle Belohnung: ${[0,40,30,20,10][whoHint]} Münzen • ${[0,30,22,15,8][whoHint]} XP • ${[0,30,22,15,8][whoHint]} Pack-Punkte`;
 }
 $("nextHint").onclick=()=>{if(!whoSolved&&whoHint<4){whoHint++;renderWho()}};
 function guessWho(name,btn){
- if(whoSolved)return;
+ if(whoSolved||whoWrong.has(name))return;
  if(name===whoGame[0]){whoSolved=true;document.querySelectorAll("#whoChoices button").forEach(x=>x.disabled=true);$("nextHint").style.display="none";
   btn.classList.add("good");let c=[0,40,30,20,10][whoHint],x=[0,30,22,15,8][whoHint],pp=[0,30,22,15,8][whoHint];
   state.coins+=c;addXP(x);addPackPoints(pp,"Wer bin ich");save();
   showModal("RICHTIG! 🕵️",`${whoGame[0]} • +${c} Münzen • +${pp} Pack-Punkte`);
   setTimeout(startWho,500)
- }else{btn.classList.add("bad");btn.disabled=true;state.coins=Math.max(0,state.coins-2)}
+ }else{btn.classList.add("bad");btn.disabled=true;whoWrong.add(name);$("whoReward").textContent="Falsch! "+quizPenalty(15,10)}
 }
 
 const PLAYER_PHOTOS=Object.create(null);
