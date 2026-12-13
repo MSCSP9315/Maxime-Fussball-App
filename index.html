@@ -1,5 +1,5 @@
 <!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Meine Fussballwelt – STRIKT 3</title><style>
+<title>Meine Fussballwelt – V34 FAIR</title><style>
 *{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,sans-serif;background:#071b12;color:#fff}button,input{font:inherit}button{cursor:pointer}
 header{padding:15px 16px;background:#0b281b;display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:5}.logo{font-weight:1000;font-size:19px}.grow{flex:1}
 main{max-width:760px;margin:auto;padding:14px 14px 90px}.screen{display:none}.screen.on{display:block}.panel{background:#102d20;border:1px solid #ffffff18;border-radius:20px;padding:16px;margin-bottom:14px}
@@ -143,7 +143,7 @@ body.flipOpen{overflow:hidden}
 <link rel="icon" type="image/png" sizes="192x192" href="./icon-512.png">
 <link rel="manifest" href="./manifest.webmanifest">
 </head><body>
-<header><div class="logo">⚽ MEINE WM-FUSSBALLWELT <small>V33 STRICT</small></div><div class="grow"></div><button id="usersBtn" class="btn dark" style="display:none">👥 Benutzer</button></header>
+<header><div class="logo">⚽ MEINE WM-FUSSBALLWELT <small>V34 FAIR</small></div><div class="grow"></div><button id="usersBtn" class="btn dark" style="display:none">👥 Benutzer</button></header>
 <main>
 <section id="profiles" class="screen on"><div class="panel"><h1>⚽ Wer spielt heute?</h1><p class="muted">Jeder Spieler hat seine eigene Fussballwelt – ohne Passwort.</p><div id="userList" class="users"></div><button id="newUserBtn" class="btn green wide">➕ Neuer Spieler</button><div id="newUserBox" style="display:none;margin-top:14px"><h3>Neues Profil</h3><input id="newName" maxlength="16" placeholder="Name"><div id="avatarList" class="avatars"></div><button id="createBtn" class="btn green wide">Profil erstellen</button></div></div></section>
 <section id="home" class="screen"><div class="panel"><div style="display:flex;align-items:center;gap:10px"><span id="headAvatar" class="avatar">⚽</span><div><h2 id="headName">Spieler</h2><div class="stats"><span class="pill">LEVEL <b id="level">1</b></span><span class="pill">🪙 <b id="coins">200</b></span><span class="pill">⭐ <b id="xp">0</b> XP</span><span class="pill">🎁 <b id="packs">1</b> PACKS</span></div></div></div></div><div class="grid">
@@ -223,7 +223,7 @@ function users(){try{return JSON.parse(localStorage.getItem(KEY_USERS)||"[]")}ca
 function saveUsers(a){localStorage.setItem(KEY_USERS,JSON.stringify(a))}
 function save(){if(active&&state)localStorage.setItem(KEY_PREFIX+active,JSON.stringify(state))}
 function load(id){active=id;try{state=JSON.parse(localStorage.getItem(KEY_PREFIX+id))||base()}catch(e){state=base()}normalize()}
-function normalize(){let b=base();state={...b,...state};state.cards=state.cards&&typeof state.cards==="object"?state.cards:{...b.cards};state.lineup=Array.isArray(state.lineup)?state.lineup.slice(0,11):[];while(state.lineup.length<11)state.lineup.push(null)}
+function normalize(){let b=base();state={...b,...state};state.quizDebt=0;state.cards=state.cards&&typeof state.cards==="object"?state.cards:{...b.cards};state.lineup=Array.isArray(state.lineup)?state.lineup.slice(0,11):[];while(state.lineup.length<11)state.lineup.push(null)}
 function screen(id){document.querySelectorAll(".screen").forEach(x=>x.classList.remove("on"));$(id).classList.add("on");$("usersBtn").style.display=id==="profiles"?"none":"block";window.scrollTo(0,0)}
 function renderUsers(){$("userList").innerHTML="";let a=users();if(!a.length)$("userList").innerHTML='<p class="muted" style="grid-column:1/-1">Noch kein Profil vorhanden.</p>';a.forEach(u=>{let d=document.createElement("div");d.className="user";let o=document.createElement("button");o.className="userOpen";o.innerHTML=`<div class="avatar">${u.avatar}</div>${u.name}<small style="display:block;margin-top:8px">ÖFFNEN ▶</small>`;o.onclick=()=>{load(u.id);renderHome();screen("home")};let x=document.createElement("button");x.className="delete";x.textContent="🗑️ Löschen";x.onclick=()=>{if(confirm(`${u.name} wirklich löschen?`)){saveUsers(users().filter(z=>z.id!==u.id));localStorage.removeItem(KEY_PREFIX+u.id);renderUsers()}};d.append(o,x);$("userList").appendChild(d)})}
 function renderAvatars(){$("avatarList").innerHTML="";AVATARS.forEach(a=>{let b=document.createElement("button");b.className="av"+(a===avatar?" sel":"");b.textContent=a;b.onclick=()=>{avatar=a;renderAvatars()};$("avatarList").appendChild(b)})}
@@ -233,15 +233,15 @@ $("usersBtn").onclick=()=>{save();active="";state=null;renderUsers();screen("pro
 document.querySelectorAll(".back").forEach(b=>b.onclick=()=>{save();renderHome();screen("home")});
 document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>openPage(b.dataset.go));
 function profile(){return users().find(u=>u.id===active)}
-function renderHome(){document.title="Meine Fussballwelt – STRIKT 3";let p=profile();if(!p)return;$("headName").textContent=p.name;$("headAvatar").textContent=p.avatar;$("level").textContent=state.level;$("coins").textContent=state.coins;$("xp").textContent=state.xp;$("packs").textContent=state.packs}
-function addPackPoints(n,why=""){if(state.quizDebt>0)return;
+function renderHome(){document.title="Meine Fussballwelt – V34 FAIR";let p=profile();if(!p)return;$("headName").textContent=p.name;$("headAvatar").textContent=p.avatar;$("level").textContent=state.level;$("coins").textContent=state.coins;$("xp").textContent=state.xp;$("packs").textContent=state.packs}
+function addPackPoints(n,why=""){
  state.packPoints=(state.packPoints||0)+n;
  let earned=0;
  while(state.packPoints>=100){state.packPoints-=100;state.packs++;earned++}
  if(earned)showModal("NEUES PACK! 🎁",`Pack-Leiste voll! Du hast ${earned} neues ${earned===1?"Pack":"Packs"} erspielt.`);
  save();renderHome()
 }
-function addXP(n){if(state.quizDebt>0){let paid=Math.min(state.quizDebt,Math.max(0,Number(state.coins)||0));state.coins-=paid;state.quizDebt-=paid;if(state.quizDebt>0){save();renderHome();return}}state.xp+=n;let l=1+Math.floor(state.xp/100);if(l>state.level){state.level=l;state.coins+=100;showModal("LEVEL UP! 🎉",`Du bist jetzt Level ${l} und erhältst 100 Münzen.`)}save();renderHome()}
+function addXP(n){state.xp+=n;let l=1+Math.floor(state.xp/100);if(l>state.level){state.level=l;state.coins+=100;showModal("LEVEL UP! 🎉",`Du bist jetzt Level ${l} und erhältst 100 Münzen.`)}save();renderHome()}
 function showModal(t,txt){$("modalTitle").textContent=t;$("modalText").innerHTML=txt;$("modal").classList.add("on")}$("modalOk").onclick=()=>$("modal").classList.remove("on");
 function openPage(id){if(!active)return;screen(id);if(id==="quiz")startQuiz();if(id==="who")startWho();if(id==="stadium")startStadium();if(id==="album")renderAlbum();if(id==="team")renderTeam();if(id==="journey")renderJourney();if(id==="career")renderCareer();if(id==="worldcup")renderWorldCup()}
 function shuffle(a){let out=[...a];for(let i=out.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[out[i],out[j]]=[out[j],out[i]]}return out}
@@ -250,7 +250,7 @@ function questionTopic(key,x){if(key==="quiz"){let t=x[1];if(/Sammelalbum/.test(
 function freshQuestion(key,pool){let k=active+":"+key,cycle=questionCycles.get(k)||{used:new Set(),last:null,topic:null,diff:null};let available=pool.filter(x=>!cycle.used.has(x));if(!available.length){for(let x of pool)cycle.used.delete(x);available=pool.slice()}let other=available.filter(x=>x!==cycle.last);if(other.length)available=other;let groups=[...new Set(available.map(x=>questionTopic(key,x)))];let topics=groups.filter(x=>x!==cycle.topic);if(!topics.length)topics=groups;let topic=topics[Math.floor(Math.random()*topics.length)];let candidates=available.filter(x=>questionTopic(key,x)===topic);if(key==="quiz"){let diff=candidates.filter(x=>x[0]!==cycle.diff);if(diff.length)candidates=diff}let x=candidates[Math.floor(Math.random()*candidates.length)];cycle.used.add(x);cycle.last=x;cycle.topic=topic;cycle.diff=key==="quiz"?x[0]:null;questionCycles.set(k,cycle);return x}
 let stadiumRequest=0,whoSolved=false,whoWrong=new Set(),whoOptions=[];
 function showWrongPopup(msg,before,after,next){let el=document.getElementById("wrongPopup");if(!el){el=document.createElement("div");el.id="wrongPopup";el.setAttribute("role","alertdialog");el.setAttribute("aria-modal","true");document.body.appendChild(el)}el.style.cssText="position:fixed;inset:0;z-index:2147483647;background:rgba(0,0,0,.88);display:flex;align-items:center;justify-content:center;padding:20px;text-align:center;color:white";el.innerHTML='<div style="width:100%;max-width:440px;background:#321719;border:3px solid #ff4545;border-radius:24px;padding:24px"><div style="font-size:64px">🤪😂</div><div style="font-size:clamp(42px,12vw,76px);font-weight:1000;color:#ff4545;animation:loserPop .45s ease-out">LOOSER!</div><p>'+msg+'</p><p>Münzen: '+before+' → <b>'+after+'</b></p><button type="button" class="btn green wide">WEITER</button></div>';el.querySelector("button").onclick=()=>{el.remove();if(next)next()}}
-function quizPenalty(coins,points,next){coins=Math.max(30,coins*3);points=Math.max(20,points*3);state.wrong=(Number(state.wrong)||0)+1;state.quizDebt=(Number(state.quizDebt)||0)+Math.max(0,coins-(Number(state.coins)||0));const before=Math.max(0,Number(state.coins)||0),pp=Math.max(0,Number(state.packPoints)||0);state.coins=Math.max(0,before-coins);state.packPoints=Math.max(0,pp-points);save();const msg="−"+(before-state.coins)+" Münzen • −"+(pp-state.packPoints)+" Pack-Punkte"+(state.quizDebt>0?"<br>Offener Strafabzug: "+state.quizDebt+" Münzen":"");showWrongPopup(msg,before,state.coins,next);renderHome();return msg}
+function quizPenalty(coins,points,next){coins=coins*2;points=points*2;state.wrong=(Number(state.wrong)||0)+1;state.quizDebt=0;const before=Math.max(0,Number(state.coins)||0),pp=Math.max(0,Number(state.packPoints)||0);state.coins=Math.max(0,before-coins);state.packPoints=Math.max(0,pp-points);save();const msg="−"+(before-state.coins)+" Münzen • −"+(pp-state.packPoints)+" Pack-Punkte"+(state.quizDebt>0?"<br>Offener Strafabzug: "+state.quizDebt+" Münzen":"");showWrongPopup(msg,before,state.coins,next);renderHome();return msg}
 
 function startQuiz(){let answered=false;let pool=quizDiff==="mix"?QUIZ:QUIZ.filter(q=>q[0]===quizDiff),q=freshQuestion('quiz',pool),correct=q[2][q[3]],opts=shuffle(q[2]);$("quizMeta").textContent=`${q[0]==="easy"?"Einfach":q[0]==="medium"?"Mittel":"Schwer"} • Richtig insgesamt: ${state.correct}`;$("question").textContent=q[1];$("answers").innerHTML="";opts.forEach(v=>{let b=document.createElement("button");b.className="ans";b.textContent=v;b.onclick=()=>{if(answered)return;answered=true;document.querySelectorAll("#answers button").forEach(x=>x.disabled=true);if(v===correct){b.classList.add("good");state.correct++;let r=q[0]==="hard"?20:q[0]==="medium"?14:10;state.coins+=r;addXP(r);addPackPoints(q[0]==="hard"?14:q[0]==="medium"?10:7,"Quiz")}else {b.classList.add("bad");document.querySelectorAll("#answers button").forEach(x=>{if(x.textContent===correct)x.classList.add("good")});$("quizMeta").textContent="Falsch! "+quizPenalty(q[0]==="hard"?20:q[0]==="medium"?14:10,q[0]==="hard"?14:q[0]==="medium"?10:7,startQuiz)}save();if(v===correct)setTimeout(()=>{if($("quiz").classList.contains("on"))startQuiz()},1200)};$("answers").appendChild(b)})}
 document.querySelectorAll(".qdiff").forEach(b=>b.onclick=()=>{quizDiff=b.dataset.diff;document.querySelectorAll(".qdiff").forEach(x=>x.classList.remove("green"));b.classList.add("green");startQuiz()});
@@ -307,7 +307,7 @@ function guessWho(name,btn){
   state.coins+=c;addXP(x);addPackPoints(pp,"Wer bin ich");save();
   showModal("RICHTIG! 🕵️",`${whoGame[0]} • +${c} Münzen • +${pp} Pack-Punkte`);
   setTimeout(startWho,500)
- }else{whoSolved=true;btn.classList.add("bad");document.querySelectorAll("#whoChoices button").forEach(x=>{x.disabled=true;if(x.textContent===whoGame[0])x.classList.add("good")});$("nextHint").style.display="none";$("whoReward").textContent="Falsch! "+quizPenalty(30,20,startWho)}
+ }else{whoSolved=true;btn.classList.add("bad");document.querySelectorAll("#whoChoices button").forEach(x=>{x.disabled=true;if(x.textContent===whoGame[0])x.classList.add("good")});$("nextHint").style.display="none";$("whoReward").textContent="Falsch! "+quizPenalty(20,10,startWho)}
 }
 
 const PLAYER_PHOTOS=Object.create(null);
@@ -540,7 +540,7 @@ function careerFinish(){
  state.careerMatches=(state.careerMatches||0)+1;
  const win=m.home>m.away;
  if(win){state.wins++;state.coins+=50;addXP(25);addPackPoints(30,"Karriere-Sieg")}
- else quizPenalty(15,10);
+ else {save();renderHome()}
  save();renderCareer();return true;
 }
 function careerTick(){
@@ -620,7 +620,7 @@ if(wc.stage==="group"){
 }else if(wc.stage==="final"){
  let a=wcWinner(wc.semi[0]),b=wcWinner(wc.semi[1]),[sa,sb]=wcScore(a,b),penalty=sa===sb?(Math.random()<.5?a:b):null;
  wc.final={a,b,sa,sb,penalty};if(a===0||b===0)wc.lastMatch=wc.final;wc.champion=wcWinner(wc.final);wc.stage="done";
- if(wc.champion===0){state.coins+=600;addXP(120);addPackPoints(100,"WM-Sieg");wc.log.unshift("🏆 WELTMEISTER! +600 Münzen, +120 XP und Pack-Punkte!")}else{wc.log.unshift("🏆 Weltmeister: "+wcDisplayName(wc.champion)+" • Keine Belohnung für Niederlage");quizPenalty(30,20)}
+ if(wc.champion===0){state.coins+=600;addXP(120);addPackPoints(100,"WM-Sieg");wc.log.unshift("🏆 WELTMEISTER! +600 Münzen, +120 XP und Pack-Punkte!")}else{wc.log.unshift("🏆 Weltmeister: "+wcDisplayName(wc.champion)+" • Keine Belohnung für Niederlage");save();renderHome()}
 }wc.live=null;save();renderHome();renderWorldCup()}
 function wcMatch(m){if(m.sa===undefined)return wcDisplayName(m.a)+" – "+wcDisplayName(m.b);return wcDisplayName(m.a)+" "+m.sa+" : "+m.sb+" "+wcDisplayName(m.b)+(m.penalty!==undefined&&m.penalty!==null?" (Penaltys: "+wcDisplayName(m.penalty)+")":"")}
 function renderWorldCup(){let wc=wcState(),names={group:"Gruppenphase",semi:"Halbfinal",final:"Finale",done:"Turnier beendet"};$("wcInfo").innerHTML=`<div class="stats"><span class="pill">🏆 ${names[wc.stage]}</span><span class="pill">⚡ Teamstärke ${wc.teamSnapshot||teamPower()}</span></div><div class="wcNameEditor"><label for="wcTeamNameInput">👕 Name deiner Mannschaft</label><div class="wcNameRow"><input id="wcTeamNameInput" type="text" maxlength="24" placeholder="z. B. FC Champions" autocomplete="off"><button class="btn gold" id="wcSaveTeamName">Speichern</button></div><small id="wcNameMessage">Der Name wird im Spielstand gespeichert und im Match sowie in der Tabelle angezeigt.</small></div>`;
